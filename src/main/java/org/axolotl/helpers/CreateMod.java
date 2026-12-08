@@ -6,9 +6,10 @@ import java.nio.charset.StandardCharsets;
 public class CreateMod {
   Map<String, Object> config;
   CreateMod(String modName, String modDir, String ops){
-    createDirectory(modDir);
-    config = JsonParser.parse(Path.of("/mod"), "axolotl.json");
-    
+    createDirectory("/mods/" + modDir);
+    createConfigFile(Path.of("/mods/" + modDir), "axolotl.json", ops);
+    config = JsonParser.parse(Path.of("/mods/" + modDir), "axolotl.json");
+
     
   }
   public static void createConfigFile(Path directory, String fileName, String data)
@@ -38,5 +39,5 @@ public class CreateMod {
   }
 }
 public interface Mod {
-  
+  Map<String, Object> config;
 }
