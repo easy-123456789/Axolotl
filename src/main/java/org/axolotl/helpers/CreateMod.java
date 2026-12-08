@@ -1,10 +1,31 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 
 public class CreateMod {
-  CreateMod(String modName, String modDir, ModOptions ops){
+  Map<String, Object> config;
+  CreateMod(String modName, String modDir, String ops){
     createDirectory(modDir);
+    config = JsonParser.parse(Path.of("/mod"), "axolotl.json");
+    
+    
+  }
+  public static void createConfigFile(Path directory, String fileName, String data)
+        throws IOException {
+    Files.createDirectories(directory);
+
+    Path file = directory.resolve(fileName);
+
+    if (Files.notExists(file)) {
+        Files.writeString(file, data, StandardCharsets.UTF_8);
+    }
+  }
+  public static void createConfigFile(Path directory, String fileName)
+        throws IOException {
+    Files.createDirectories(directory);
+
+    Path file = directory.resolve(fileName);
   }
   void createDirectory(String modDir){
     Path dir = Path.of(modDir);
@@ -18,10 +39,4 @@ public class CreateMod {
 }
 public interface Mod {
   
-}
-public class ModOptions {
-  
-  ModOptions(){
-    
-  }
 }
