@@ -14,36 +14,39 @@ import java.util.Objects;
 import java.util.jar.JarFile;
 import org.axolotl.implement.CompileMod;
 
-/** Loads Axolotl mod JARs and keeps their class loaders alive until unload. */
+/** Loads every Axolotl mod JAR directly inside a mods directory. */
 public final class ModLoader {
     private static final String METADATA_FILE = "axolotl.json";
     private static final List<LoadedMod> LOADED = new ArrayList<>();
 
     private ModLoader() {}
 
-    /** Loads JARs from {@code ./mods}, in filename order. */
+    /** Loads all *.jar files from {@code ./mods}, in filename order. */
     public static List<LoadedMod> loadMods() throws IOException {
         return loadMods(Path.of("mods"));
     }
 
-    /** Loads each valid mod in a directory; a failed mod does not prevent others loading. */
+    /** Loads all valid JARs directly inside the supplied directory. */
     public static synchronized List<LoadedMod> loadMods(Path directory) throws IOException {
-        Files.createDirectories(directory);
+        Path modsDirectory = directory.toAbsolutePath().normalize();
+        Files.createDirectories(modsDirectory);
         List<Path> jars;
-        try (var paths = Files.list(directory)) {
+        try (var paths = Files.list(modsDirectory)) {
             jars = paths.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase().endsWith(".jar"))
-                    .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                    .filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".jar"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT)))
                     .toList();
         }
 
         for (Path jar : jars) {
-            if (LOADED.stream().anyMatch(mod -> mod.jarPath().equals(jar.toAbsolutePath().normalize()))) {
+            if (LOADED.stream().anyMatch(mod -> mod.jarPath().equals(jar))) {
                 continue;
             }
             try {
-                LOADED.add(loadMod(jar));
-            } catch (Exception exception) {
+                LoadedMod loaded = loadMod(jar);
+                LOADED.add(loaded);
+                System.out.println("Loaded Axolotl mod " + loaded.metadata().id() + " from " + jar.getFileName());
+            } catch (Exception | LinkageError exception) {
                 System.err.println("Could not load Axolotl mod " + jar + ": " + exception);
                 exception.printStackTrace(System.err);
             }
@@ -77,28 +80,38 @@ public final class ModLoader {
         LOADED.clear();
     }
 
-    private static LoadedMod loadMod(Path input) throws Exception {
-        Path jarPath = input.toAbsolutePath().normalize();
+    private static LoadedMod loadMod(Path jarPath) throws Exception {
         ModMetadata metadata = readMetadata(jarPath);
         URLClassLoader classLoader = new URLClassLoader(
                 new java.net.URL[]{jarPath.toUri().toURL()}, ModLoader.class.getClassLoader());
+        AxolotlMod mod = null;
+        ModContext context = null;
         try {
             Class<?> type = Class.forName(metadata.main(), true, classLoader);
             if (!AxolotlMod.class.isAssignableFrom(type)) {
                 throw new IllegalArgumentException(metadata.main() + " must implement " + AxolotlMod.class.getName());
             }
-            AxolotlMod mod = (AxolotlMod) type.getDeclaredConstructor().newInstance();
-            ModContext context = new ModContext(metadata, CompileMod.events(), metadata.config());
+            mod = (AxolotlMod) type.getDeclaredConstructor().newInstance();
+            context = new ModContext(metadata, CompileMod.events(), metadata.config());
             mod.onLoad(context);
             mod.onEnable();
             return new LoadedMod(metadata, mod, context, classLoader, jarPath);
         } catch (Throwable error) {
+            if (context != null && mod != null) {
+                context.events().unregisterOwner(mod);
+            }
             try {
                 classLoader.close();
             } catch (IOException closeError) {
                 error.addSuppressed(closeError);
             }
-            throw error;
+            if (error instanceof Exception exception) {
+                throw exception;
+            }
+            if (error instanceof Error fatal) {
+                throw fatal;
+            }
+            throw new AssertionError(error);
         }
     }
 
