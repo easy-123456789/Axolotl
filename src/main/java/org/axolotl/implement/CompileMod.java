@@ -1,19 +1,27 @@
 package org.axolotl.implement;
 
 import java.util.Objects;
+import org.axolotl.helpers.EventBus;
 
-/** Portable game events. A Minecraft/Fabric/Forge adapter should post these at the relevant hooks. */
+/** Portable game events. A Minecraft/Fabric/Forge adapter posts these at the relevant hooks. */
 public final class CompileMod {
-    private static final org.axolotl.helpers.EventBus EVENTS = new org.axolotl.helpers.EventBus();
+    /** GLFW key code for I, kept numeric so the portable API has no GLFW dependency. */
+    public static final int KEY_I = 73;
+    private static final EventBus EVENTS = new EventBus();
 
     private CompileMod() {}
 
-    public static org.axolotl.helpers.EventBus events() {
+    public static EventBus events() {
         return EVENTS;
     }
 
     public static void fireBlockMined(String blockId, int x, int y, int z) {
         EVENTS.post(new BlockMinedEvent(blockId, x, y, z));
+    }
+
+    /** Adapter should post this for each key press (not while the key is held). */
+    public static void fireKeyPressed(int keyCode) {
+        EVENTS.post(new KeyPressedEvent(keyCode));
     }
 
     /** Fire immediately before vanilla block rendering; listeners may cancel rendering. */
@@ -22,6 +30,8 @@ public final class CompileMod {
         EVENTS.post(event);
         return event;
     }
+
+    public record KeyPressedEvent(int keyCode) {}
 
     public record BlockMinedEvent(String blockId, int x, int y, int z) {
         public BlockMinedEvent {

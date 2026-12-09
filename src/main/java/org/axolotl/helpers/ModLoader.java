@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.jar.JarFile;
+import org.axolotl.implement.CompileMod;
 
 /** Loads Axolotl mod JARs and keeps their class loaders alive until unload. */
 public final class ModLoader {
@@ -87,7 +88,7 @@ public final class ModLoader {
                 throw new IllegalArgumentException(metadata.main() + " must implement " + AxolotlMod.class.getName());
             }
             AxolotlMod mod = (AxolotlMod) type.getDeclaredConstructor().newInstance();
-            ModContext context = new ModContext(metadata, new EventBus(), metadata.config());
+            ModContext context = new ModContext(metadata, CompileMod.events(), metadata.config());
             mod.onLoad(context);
             mod.onEnable();
             return new LoadedMod(metadata, mod, context, classLoader, jarPath);
