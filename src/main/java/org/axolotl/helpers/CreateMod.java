@@ -1,43 +1,32 @@
+package org.axolotl.helpers;
+
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
 
-public class CreateMod {
-  Map<String, Object> config;
-  CreateMod(String modName, String modDir, String ops){
-    createDirectory("/mods/" + modDir);
-    createConfigFile(Path.of("/mods/" + modDir), "axolotl.json", ops);
-    config = JsonParser.parse(Path.of("/mods/" + modDir), "axolotl.json");
+/** Utilities for creating an Axolotl mod project and its manifest. */
+public final class CreateMod {
+    private CreateMod() {}
 
-    
-  }
-  public static void createConfigFile(Path directory, String fileName, String data)
-        throws IOException {
-    Files.createDirectories(directory);
-
-    Path file = directory.resolve(fileName);
-
-    if (Files.notExists(file)) {
-        Files.writeString(file, data, StandardCharsets.UTF_8);
+    /** Creates the directory if it does not already exist. */
+    public static Path createDirectory(Path directory) throws IOException {
+        return Files.createDirectories(directory);
     }
-  }
-  public static void createConfigFile(Path directory, String fileName)
-        throws IOException {
-    Files.createDirectories(directory);
 
-    Path file = directory.resolve(fileName);
-  }
-  void createDirectory(String modDir){
-    Path dir = Path.of(modDir);
-    
-    try {
-        Files.createDirectories(dir);
-    } catch (IOException e) {
-        e.printStackTrace();
+    /** Creates a UTF-8 file without replacing an existing file. */
+    public static Path createConfigFile(Path directory, String fileName, String data) throws IOException {
+        Files.createDirectories(directory);
+        Path file = directory.resolve(fileName).normalize();
+        if (!file.getParent().equals(directory.normalize())) {
+            throw new IllegalArgumentException("File name must not escape the target directory");
+        }
+        return Files.writeString(file, data, StandardCharsets.UTF_8,
+                java.nio.file.StandardOpenOption.CREATE_NEW);
     }
-  }
-}
-public interface Mod {
-  Map<String, Object> config;
+
+    /** Creates an empty UTF-8 file without replacing an existing file. */
+    public static Path createConfigFile(Path directory, String fileName) throws IOException {
+        return createConfigFile(directory, fileName, "");
+    }
 }
