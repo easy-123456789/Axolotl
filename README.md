@@ -10,13 +10,13 @@ The default directory is `./mods`. The loader does not automatically integrate w
 
 ## Install the `axolotl` command (Linux/macOS)
 
-Install Java 17 and Maven, then run this from a checkout:
+Install a Java 17 JDK, then run this from a checkout:
 
 ```sh
 sh install.sh
 ```
 
-The installer builds and installs the API into your local Maven repository, then places the launcher in `~/.local/bin` (or `$XDG_BIN_HOME`). Ensure that directory is on your `PATH`.
+The installer compiles Axolotl with `javac` and `jar` from the JDK; Maven is not needed. It places the launcher in `~/.local/bin` (or `$XDG_BIN_HOME`). Ensure that directory is on your `PATH`.
 
 ## CLI usage
 
@@ -27,8 +27,8 @@ axolotl compile <mod_folder>
 
 `import` copies an Axolotl mod JAR into the Minecraft `mods` folder (Windows `%APPDATA%/.minecraft/mods`, macOS `~/Library/Application Support/minecraft/mods`, or Linux `~/.minecraft/mods`). Set `MINECRAFT_DIR` to select another game directory. The supplied Minecraft version is displayed for reference; manifests do not currently define a compatibility range, so Axolotl cannot verify that the mod supports that version. Existing files are not overwritten.
 
-`compile` builds a Maven mod project with `mvn package` (or the project's Maven wrapper) and writes the result under its `target/` directory. Ensure the project depends on `org.axolotl:axolotl-api:1.0.0` and includes `axolotl.json` as a JAR resource.
+`compile` compiles Java files under `src/main/java` and packages the compiled classes plus `src/main/resources` into `target/<mod-folder-name>.jar`. It requires a Java 17 JDK and the Axolotl API classes on the compiler classpath (normally provided by the Axolotl runtime installation); it does not invoke Maven or use `pom.xml`.
 
 ## Example mod project
 
-`examples/xray-mod` shows the manifest and API usage. Its `pom.xml` uses the Axolotl API with `provided` scope, as a mod should.
+`examples/xray-mod` shows the manifest and API usage. Its `pom.xml` is included for IDE/Maven compatibility, but the Axolotl CLI itself does not require Maven.
